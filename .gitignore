@@ -1,0 +1,25 @@
+# IDE
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Data: never commit AIDA (licensed) or other raw data
+*.pkl
+*.gpkg
+*.csv
+*.xlsx
+*.parquet
+*.zip
+*.shp
+*.dbf
+*.shx
+*.prj
+*.geojson
+data_local/
+
+# Model outputs
+outputs/
