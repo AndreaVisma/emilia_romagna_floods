@@ -792,7 +792,7 @@ class Model:
         self.f_gap[dead] = 0
         self.f_aid_rem[dead] = 0
 
-    # cohort of firms alive just before the 2023 flood, followed for 3 years (Clo et al. 2024 design)
+    # cohort of firms alive just before the 2023 flood, followed for 3 years (exit moments, see model/moments.py)
     COHORT_START, COHORT_END = "2023Q1", "2026Q1"
 
     def _cohort_track(self):

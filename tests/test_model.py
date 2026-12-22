@@ -7,6 +7,7 @@ import sys
 import pathlib
 
 import numpy as np
+import pandas as pd
 import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -225,3 +226,14 @@ def test_n_regions_generalises():
     df = Model(p).run()
     assert set(df.region) == {"exposed", "middle", "rest"}
     assert df[df.region == "exposed"].zone_firms.max() > 0
+
+
+def test_exit_moment_compares_areas_with_no_flood_run():
+    from model.moments import model_moments, EXIT_TARGET_3Y
+    from model.run import _one
+    kw = dict(burn_in=40, horizon=30)
+    ts = pd.concat([_one((kw, sc, s)) for sc in ("baseline", "flood_2023") for s in range(2)])
+    m = model_moments(ts).did_exit_3y_exposed
+    assert m["baseline"] == 0 and np.isfinite(m["flood_2023"])
+    assert 0.010 < EXIT_TARGET_3Y < 0.012   # 7.3% higher hazard, not +7.3 pp
+    assert np.isnan(model_moments(ts[ts.scenario != "baseline"]).did_exit_3y_exposed).all()

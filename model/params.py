@@ -163,7 +163,8 @@ class Params:
                                         # cannot cover the gap
     insolvency_credit_cover: float = 0.25   # share of unused credit line a bank would lend to cover the gap
     fail_giveup: bool = True            # owner closes: prob = giveup_base * damage share * size and age factors
-    giveup_base: float = 0.18           # calibrated: hit firms exit +7.2 pp more over 3y (target +7.3, Clo et al. 2024)
+    giveup_base: float = 0.18           # 3y exits of ALL exposed-area firms: +1.16 pp (s.e. 0.08) vs target +1.06
+                                        # (Clo et al. 2024: hazard 7.3% higher in hit municipalities, NOTES §4)
     giveup_size_elasticity: float = 0.5 # prob ~ (employees / median employees)^-elasticity: higher for micro firms
     giveup_young_mult: float = 2.0      # multiplier for firms younger than young_years
     young_years: float = 5.0

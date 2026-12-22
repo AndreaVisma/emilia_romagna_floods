@@ -98,7 +98,8 @@ def decompose(seeds=10, workers=4, scenarios=("flood_2023", "floods_2023_2024"),
 
 def exits_by_size(coh: pd.DataFrame) -> pd.DataFrame:
     """3-year exit rates of firms alive in 2023Q1 (to 2026Q1), hit vs not hit, by size class
-    and age (Clo, David & Segoni 2024 design). diff_pp = hit minus not hit, percentage points."""
+    and age. diff_pp = hit minus not hit, percentage points. Not comparable with Clo, David & Segoni
+    (2024), who compare all firms of hit municipalities with the others (see model/moments.py)."""
     rows = []
     for (cs, sc), g in coh.groupby(["channels", "scenario"]):
         for grp, col in (("all", None), ("size", "size_class"), ("age", "young")):

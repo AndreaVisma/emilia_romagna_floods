@@ -8,11 +8,12 @@ data/build_population_moments.py compute from AIDA and ISTAT:
                         exposed region, 2022->2023 minus 2021->2022 (data: flooded HQ vs not,
                         moment pre_post.employees.did_flooded_vs_not_2023_minus_2022)
   did_employment_region same for the exposed area vs the rest (data: did_exposed_vs_rest)
-  exit_3y_hit_minus_not_hit  3-year exit rate (2023Q1 cohort, to 2026Q1) of hit minus non-hit firms;
-                        target +0.073 (Clo, David & Segoni 2024)
-  zone_exit_rate_3y     share of flood-zone firms alive in 2023Q1 that exited by 2026Q1
-                        (benchmark: Clo et al. 2024, +7.3 pp exit probability over 3 years;
-                        not yet measurable in our AIDA extract, which has no exits)
+  did_exit_3y_exposed   3-year exit rate (2023Q1 cohort, to 2026Q1) of ALL firms in the exposed area
+                        minus the rest, minus the same gap in the no-flood run with the same seed.
+                        Target +0.011 (EXIT_TARGET_3Y). Needs the "baseline" scenario in `ts`.
+  exit_3y_hit_minus_not_hit  same exit rate, flooded minus other firms. Diagnostic, no data target
+  zone_exit_rate_3y     share of flood-zone firms alive in 2023Q1 that exited by 2026Q1. No target
+                        (our AIDA extract has no exits)
   did_net_internal_per1000  exposed-minus-rest area net internal migration (moves between the
                         areas and to/from the rest of Italy) per 1000 residents per quarter,
                         2023Q2-2023Q4 minus 2019Q1-2023Q1 (data: ISTAT, same definition but
@@ -28,6 +29,13 @@ import pathlib
 
 import numpy as np
 import pandas as pd
+
+
+# Clo, David & Segoni (2024, JEEM): firms in hit municipalities (flooded or not) face a 7.3% higher
+# hazard of exit: slightly below 6% per year for the controls, about 40 basis points more for the treated.
+# This is a relative effect and an average over whole municipalities, NOT +7.3 pp per flooded firm.
+_H0, _DH = 0.06, 0.004
+EXIT_TARGET_3Y = (1 - _H0) ** 3 - (1 - _H0 - _DH) ** 3   # = 0.0105
 
 
 def _area(c: pd.DataFrame) -> pd.DataFrame:
@@ -66,6 +74,8 @@ def _one(c: pd.DataFrame) -> dict:
            "zone_exit_rate_3y": win.zone_exits.sum() / z0 if z0 else np.nan,
            "exit_3y_hit_minus_not_hit": (c.cohort_exit_hit.iloc[0] - c.cohort_exit_not_hit.iloc[0])
            if "cohort_exit_hit" in c else np.nan,
+           "gap_exit_3y": (c.cohort_exit_exposed.iloc[0] - c.cohort_exit_rest.iloc[0])
+           if "cohort_exit_exposed" in c else np.nan,
            "zone_move_rate_3y": win.zone_moves.sum() / z0 if z0 else np.nan}
     for k in ("net_internal", "net_foreign"):
         gap = 1000 * ex[k] / ex.population - 1000 * re[k] / re.population
@@ -79,7 +89,10 @@ def _one(c: pd.DataFrame) -> dict:
 def model_moments(ts: pd.DataFrame) -> pd.DataFrame:
     cal = ts[ts.phase == "calendar"]
     rows = [{"scenario": sc, "seed": sd, **_one(g)} for (sc, sd), g in cal.groupby(["scenario", "seed"])]
-    return pd.DataFrame(rows).groupby("scenario").mean(numeric_only=True).drop(columns="seed")
+    m = pd.DataFrame(rows)
+    base = m[m.scenario == "baseline"].set_index("seed").gap_exit_3y
+    m["did_exit_3y_exposed"] = m.gap_exit_3y - m.seed.map(base)   # NaN without a baseline run
+    return m.drop(columns="gap_exit_3y").groupby("scenario").mean(numeric_only=True).drop(columns="seed")
 
 
 def data_moments(derived_dir) -> dict:
@@ -90,8 +103,7 @@ def data_moments(derived_dir) -> dict:
         f = json.loads(fm.read_text(encoding="utf-8"))["pre_post"]["employees"]
         out["did_employment_zone"] = f["did_flooded_vs_not_2023_minus_2022"]
         out["did_employment_region"] = f["did_exposed_vs_rest_2023_minus_2022"]
-    out["zone_exit_rate_3y"] = np.nan
-    out["exit_3y_hit_minus_not_hit"] = 0.073   # Clo, David & Segoni (2024), JEEM: Italian floods
+    out["did_exit_3y_exposed"] = EXIT_TARGET_3Y
     if pm.exists():
         d = json.loads(pm.read_text(encoding="utf-8"))["did_post2023_minus_pre"]
         out["did_net_internal_per1000"] = d["net_internal_per1000"]

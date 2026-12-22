@@ -32,8 +32,14 @@ def _one(args):
     m = Model(p)
     df = m.run()
     df["scenario"], df["seed"] = scenario, seed
-    # 3-year exits of firms alive in 2023Q1, hit minus not hit (Clo et al. 2024 design)
+    # 3-year exits of firms alive in 2023Q1: all firms of the exposed vs the rest area (the unit of
+    # Clo et al. 2024, who treat whole municipalities), and hit vs not hit firms (diagnostic only)
     c = m.cohort
+    if c is not None and "exited" in c:
+        ex = c.region.str.startswith("exposed")
+        df["cohort_exit_exposed"], df["cohort_exit_rest"] = c[ex].exited.mean(), c[~ex].exited.mean()
+    else:
+        df["cohort_exit_exposed"] = df["cohort_exit_rest"] = float("nan")
     if c is not None and "exited" in c and c.hit.any():
         df["cohort_exit_hit"] = c[c.hit].exited.mean()
         df["cohort_exit_not_hit"] = c[~c.hit].exited.mean()
