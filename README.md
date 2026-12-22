@@ -20,6 +20,7 @@ model/
   moments.py                    model analogues of the data moments
   run.py                        run scenarios -> outputs/<name>/
   experiments.py                feedback-loop decomposition and tipping map
+  concentration.py              market-structure measures (HHI, top shares, size classes)
   plots.py                      diagnostic plots and summary table
   NOTES.md                      design choices, calibration map, what is missing
 tests/test_model.py             smoke tests (stability, flood response, stock-flow balance)
@@ -67,9 +68,11 @@ python -m model.experiments decompose --seeds 12 --workers 6
 python -m model.experiments tipping --seeds 8 --workers 6
 ```
 
+Both `run` and `experiments` accept `--scale N` (N × firms and households; about 5× run time at N = 4) and write market-structure outputs (`concentration.csv`, `fig_concentration.png`; see `model/NOTES.md` §3a). `--set debug_balance=True` checks the stock-flow identity inside every step.
+
 Each channel has a switch in `model/params.py` (`mig_within`, `mig_italy`, `mig_abroad`, `return_migration`, `immigration`, `risk_migration`, `firm_relocation`, `entry_responds`); `CHANNEL_SETS` bundles them.
 
-Tests (about 80 s):
+Tests (about 1 min):
 
 ```powershell
 python -m pytest tests -q

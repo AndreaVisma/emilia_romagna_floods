@@ -196,7 +196,7 @@ The search returned 162 papers; the report is in the Undermind link above. What 
 | "Climate risks and firms: a new methodology for assessing physical risks" (no author/year listed; looks like a Bank of Italy-style working paper) [Cli00] | Exposure of Italian firms across all establishments, applied to Romagna 2023 | Same idea as our HQ vs operational-unit exposure in `calculate_new_exposures.py`. Cite it; our exposure step is not new by itself. |
 
 **Closest firm-level empirics**
-- Clò, David & Segoni 2024, JEEM [Clo24] doi:10.1016/j.jeem.2024.102942. Hundreds of Italian hydrogeological events, staggered DiD. Hit firms are **7.3% more likely to exit**; survivors lose 4.9% revenue and 2.2% employment over three years; effects are largest for micro, young and low-tech firms. This is the benchmark our estimates will be compared to, and a useful calibration target.
+- Clò, David & Segoni 2024, JEEM [Clo24] doi:10.1016/j.jeem.2024.102942. Hundreds of Italian hydrogeological events, staggered DiD. Firms in hit municipalities, flooded or not, have a **7.3% higher hazard of exit** (relative: about +0.4 pp per year on slightly below 6%); survivors lose 4.9% revenue and 2.2% employment over three years; effects are largest for micro, young and low-tech firms. This is the benchmark our estimates will be compared to, and a useful calibration target.
 - Fatica, Kátay & Rancan 2026, J. Financial Stability [Fat26] doi:10.1016/j.jfs.2026.101566. EU manufacturing, 2007–2018: assets 2% lower after one year and 5% lower after seven. **Repeated floods have milder effects** (adaptation or selection), which matters for our 2023 vs 2024 test.
 - Errichiello, Mandel & Sapio 2026, Eurasian Business Review [Err26] doi:10.1007/s40821-025-00332-8. Business continuity and workforce after the 2013 Sardinia flood. An Italian single-event precedent; worth reading closely.
 - Indaco, Ortega & Taşpınar 2019, JEG [Ind19] doi:10.1093/jeg/lbaa020. Hurricane Sandy, NYC: employment −4%, wages −2%, plus **closures and relocation to other neighbourhoods**. The design template for separating exit from relocation.
@@ -257,16 +257,22 @@ The Python rebuild is organised around **the feedback loop between migration and
 - Migration turns the same damage into a lasting population and output loss.
 - The firm-side response (exit, less entry) makes it **deepen**: for 2023 + 2024, the exposed-area output loss is 6.4% in 2030–34 vs 0.6% from direct damage alone.
 - The footprint × migration-sensitivity map shows hysteresis whenever migration responds, but **no sharp threshold**. The model lacks restoring forces (housing costs, agglomeration), and those must be added before claiming a tipping point.
-- The defaults overstate migration: net internal DiD −8.9 vs +0.2 per 1000 in ISTAT. Firm exits are close to the Clò et al. benchmark (+5 pp vs +7.3 pp).
+- The defaults overstate migration: net internal DiD −8.9 vs +0.2 per 1000 in ISTAT. (The comparison of exits with Clò et al. first reported here used a wrong target; see `model/NOTES.md` §4.)
 
 **Update, second round (same day)**
 - Capital-good firms now hold capital, so floods cut their capacity too.
 - Rebuilding is financed from cash, the unused credit line and aid; firms that can't finance it stay smaller. Rebuild orders show up as demand for capital goods.
 - Two immediate failure channels, each switchable: balance-sheet insolvency, and owner give-up that rises with damage and is higher for micro and young firms.
 - Damage varies by firm (Beta draw).
-- Calibration: give-up exits match Clò et al. (+7.2 pp vs +7.3 pp; +6.6 pp in the 8-seed default run). The exposed vs rest employment DiD now matches the data (−1.2% vs −1.1%).
+- Calibration (corrected 2026-12-22): 3-year exits of all exposed-area firms rise by +1.2 pp, against +1.1 pp implied by Clò et al. The earlier target of +7.3 pp for flooded firms was a misreading. The exposed vs rest employment DiD now matches the data (−1.2% vs −1.1%).
 - Immediate failures change the firm count, not output. In the full model, indirect losses are about 8 times the remaining direct loss by 2030–34.
 - 18 tests pass.
+
+**Update, third round: market structure (measurement only)**
+- The model now records firm counts by size class, local and national HHI and top shares, and the sales share of post-flood entrants. `--scale 4` gives smoother concentration measures at about 5× run time.
+- Result: local concentration rises persistently only when entry responds to local conditions. Repeated floods give local HHI +5% and micro firms −8% by 2030–34; with direct damage only, concentration fades back. Concentration comes from fewer firms, not bigger leaders.
+- Market power is not modelled.
+- 21 tests pass.
 
 **Pending**
 - **AIDA cannot be re-downloaded** (licence access lost). Use public targets instead: ISTAT ASIA local units by municipality, Movimprese registrations and cessations by province, and published estimates (model/NOTES §6).
@@ -311,11 +317,11 @@ Based on `outputs/decompose` and `outputs/tipping` (tipping grid: 4 seeds per ce
   - Unioncamere–InfoCamere Movimprese: firm registrations and cessations by province and quarter;
   - regional labour-flow data (hires and separations by municipality);
   - the Bank of Italy's annual report on the Emilia-Romagna economy;
-  - published estimates as external moments (Clò et al. 2024: +7.3 pp exit for hit firms).
+  - published estimates as external moments (Clò et al. 2024: exit hazard 7.3% higher for all firms in hit municipalities, about +0.4 pp per year).
   - Ask Leo whether CSH has Orbis (it includes Italian firms), and check the WU library.
 - This favours the framing as a **general model of a semi-closed regional economy, with ER as a calibrated case**: calibration can use aggregate public data and published estimates rather than new firm microdata.
 
 **Capital damage and production (checked in `model/economy.py`):**
 - *Consumption-good firms:* yes, lost capital cuts capacity. Output = min(workers, capital/k) × productivity, and they lay off workers they can no longer equip. Capital is rebuilt slowly: 15% of the gap per quarter, limited by how much capital the capital-goods firms can supply.
 - *Capital-good firms:* **fixed later on 2026-12-18.** They now hold capital (`k_K = 4` per worker), so floods cut their capacity too. (Before the fix they had no capital stock, so a flood only meant downtime and lost inventories.)
-- *Rebuild financing and immediate failures:* **added later on 2026-12-18.** Rebuilding is capped by cash and unused credit, and there are switches for insolvency, owner give-up (calibrated to Clò et al.: +7.2 pp vs their +7.3) and Beta-distributed damage. Note: `check_balance()` runs in the tests, not inside every model step.
+- *Rebuild financing and immediate failures:* **added later on 2026-12-18.** Rebuilding is capped by cash and unused credit, and there are switches for insolvency, owner give-up (checked against Clò et al., see `model/NOTES.md` §4) and Beta-distributed damage. Note: `check_balance()` runs in the tests, not inside every model step.

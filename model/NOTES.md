@@ -20,7 +20,7 @@ The model is built so that each link of the loop is explicit, can be switched of
 |---|---|---|---|
 | Damage → firm output | Hit firms (consumption *and* capital-good producers) lose a firm-specific share of capital (Beta draw) and inventories and run at reduced capacity for some quarters | `capital_damage`, `damage_concentration`, `inventory_damage`, `downtime_*` | AIDA 2022–23 (existing extract): employment and revenue DiD of flooded vs other firms (−0.7 pp and −1.9 pp) |
 | Damage → rebuilding | Destroyed capital is a "damage gap", rebuilt at `rebuild_adjust` per quarter, but only as far as cash + unused credit line (+ aid, paid as cash) allow; unfinanced firms stay smaller. Rebuild orders are demand for capital goods. | `rebuild_adjust`, `finance_investment`, `aid_*` | Movimprese/ASIA local units (public, see §6) |
-| Damage → closure | (i) at the flood: balance-sheet insolvency, and owner give-up (probability rising with damage, higher for micro and young firms); (ii) later: credit line exhausted, or no sales | `fail_insolvency`, `fail_giveup`, `giveup_*`, `credit_quarters` | **Clò, David & Segoni (2024, JEEM): +7.3 pp 3-year exit probability for hit firms, largest for micro/young firms** (calibration target for `giveup_base`) |
+| Damage → closure | (i) at the flood: balance-sheet insolvency, and owner give-up (probability rising with damage, higher for micro and young firms); (ii) later: credit line exhausted, or no sales | `fail_insolvency`, `fail_giveup`, `giveup_*`, `credit_quarters` | **Clò, David & Segoni (2024, JEEM): exit hazard 7.3% higher (about +0.4 pp per year on slightly below 6%) for all firms in hit municipalities, largest for micro/young firms** (target for `giveup_base`, §4) |
 | Damage → relocation | Firms move on risk, wage and demand gaps | `firm_relocation` | ASIA local units by municipality (AIDA office history is no longer obtainable) |
 | Layoffs/income → out-migration | Three channels, each a logistic in income, job prospects and risk | `mig_within`, `mig_italy`, `mig_abroad`, `risk_migration`, `mig_beta` | ISTAT monthly balance by municipality: internal vs foreign flows, DiD exposed vs rest |
 | Out-migration → local demand | Households buy `local_share` of consumption in their own region, so emigrants take their demand with them | `local_share` | ISTAT population × AIDA local-sector sales (to build) |
@@ -129,13 +129,14 @@ What changed with this round (capital in capital-good firms, financed rebuilding
 
 | Group | Model, 16 seeds | Model, 8-seed run (`outputs/default`) | Target |
 |---|---|---|---|
-| All firms | +4.4 pp | +6.6 pp | **+7.3 pp** (Clò et al.) |
+| All firms | +4.4 pp | +6.6 pp | none (see correction below) |
 | Micro | +5.1 pp | | largest effect |
 | Small | +5.6 pp | | |
 | Young (< 5 years) | +6.6 pp | | larger |
 | Older | +4.1 pp | | |
 
-- The give-up channel was calibrated on 30 seeds to +7.2 pp. With only about 7 hit firms per run, one 16-seed estimate has a standard error of about 3 pp.
+- **Correction (2026-12-22).** This table was first compared with "+7.3 pp" from Clò et al. That was a misreading: their 7.3% is a relative increase in the hazard, averaged over all firms in hit municipalities. The hit minus non-hit gap has no published counterpart. The like-for-like comparison is in §4.
+- With only about 7 hit firms per run, the gap is very noisy. With 270 seeds it is +10.8 pp (s.e. 0.9), not the +7.2 pp of the original 30-seed calibration.
 - In the cases with no migration, (a0)/(a), the gaps are larger: +6.8 pp (a0) and +11.7 pp (a). The gradient is clear there: micro +15.9 pp, small +5.7 pp, medium and large 0. In the full model, migration and entry responses also raise exits among non-hit firms of the exposed area, which narrows the hit vs non-hit gap.
 - Balance-sheet insolvency at the moment of the flood is rare: about 1 firm in 30 runs. Firms hold most of their net worth in capital, so damage cuts equity without making it negative. Give-up and later credit exhaustion do the work.
 
@@ -150,12 +151,47 @@ What changed with this round (capital in capital-good firms, financed rebuilding
 | Moment | Model | Data |
 |---|---|---|
 | DiD employment, exposed vs rest area | −1.2% | **−1.1%** (close) |
-| 3-year exits, hit minus non-hit | +6.6 pp | **+7.3 pp** (close) |
+| 3-year exits, exposed vs rest area, all firms (270 seeds, §4) | +1.2 pp | **+1.1 pp** (close) |
 | DiD employment, flooded vs other firms | −18.8% | −0.7% (AIDA survivors only, a lower bound on harm, but still far apart) |
 | DiD net internal migration, per 1000 per quarter | −11.2 | +0.2 |
 | DiD net foreign migration, per 1000 per quarter | −4.2 | −0.4 |
 
 Damage per hit firm and the migration response are both too strong at the defaults. These are the first targets for calibration.
+
+## 3a. Market structure (secondary result; measurement only)
+
+The model records, per region and quarter (`model/concentration.py` describes each column):
+- firm counts by size class (micro / small / medium+) and by kind;
+- HHI, top-5 and top-10% sales shares in each region's local consumption market and in the national consumption and capital markets;
+- the sales share of firms born since 2023Q2.
+
+`decompose` and `run` write `concentration.csv` (changes vs the no-flood baseline, by window) and `fig_concentration.png`. Market power is not modelled (§2), so none of this feeds back into prices.
+
+**Scale.** At the default size the exposed area has about 50 consumption firms; the exposed rural region has about 11. Its local HHI is too jumpy to read. `--scale 4` multiplies firms and households by 4, about 200 firms in the exposed area. Cost: about 5 s per run instead of about 1 s (about 5×). The decomposition with 16 seeds took 5.5 min on 6 workers, and the default run with 16 seeds about 2 min.
+
+**Results** (`outputs/decompose`, scale 4, 16 seeds). Changes vs the no-flood baseline in the exposed area. Baseline levels: local HHI 0.023, top-10% share 0.32, about 214 micro, 64 small and 10 medium+ firms.
+
+| Measure, 2030–34 | (a0) direct | (a) + failures | (b) + migration | (c) full |
+|---|---|---|---|---|
+| Local HHI, single flood | −0.0003 | −0.0004 | +0.0002 | **+0.0008** (+3.5%) |
+| Local HHI, repeated floods | −0.0004 | −0.0003 | +0.0004 | **+0.0011** (+5%) |
+| Micro firms, repeated | +2.8% | +0.5% | +0.3% | **−8.1%** |
+| Small firms, repeated | −2.0% | 0.0% | −2.5% | −3.9% |
+| Medium+ firms, repeated | +1.9% | −2.0% | −9.0% | −5.7% |
+| Top-10% local share, repeated | +0.003 | +0.002 | +0.003 | −0.001 |
+| Sales share of firms born since 2023Q2, repeated | +0.003 | +0.003 | +0.005 | −0.005 |
+
+What it shows:
+1. In the first year all cases show the same small rise in local HHI (+0.0006). That is damage and downtime shifting sales to unhit competitors.
+2. With **direct damage only**, with or without immediate failures, concentration returns to or below baseline within 2 years. Failing micro firms are replaced one for one by entrants, and the new-firm sales share rises.
+3. Concentration **persists and grows only when entry responds** to local demand, labour and risk (c). Then:
+   - the number of micro firms falls by 6% (single) to 8% (repeated);
+   - fewer firms are born, so the new-firm share is below baseline;
+   - local HHI ends 3.5–5% above baseline.
+4. "Floods select out small firms and concentrate local markets" holds in this weak sense: **through missing entry, not through immediate failures**. And it is a matter of **fewer firms**, not of the leaders growing: the top-10% share does not rise, and medium+ firms also fall (−5 to −9%, noisy with about 10 firms). The size of the effect is small.
+5. The national consumption and capital markets do not move (HHI changes of order 1e-6).
+
+**Scale and exits (corrected 2026-12-22).** The hit-minus-non-hit exit gap is about the same at scale 1 (+10.8 pp, s.e. 0.9) and scale 4 (+12.1 pp, s.e. 0.9). The +7.2 pp reported earlier for scale 1 was small-sample noise. `giveup_base` does not need a different value at scale 4 (§4).
 
 ## 4. Calibration map
 
@@ -170,9 +206,23 @@ Damage per hit firm and the migration response are both too strong at the defaul
 | `prod_size_elasticity` | 0.026 | within-NACE-2 elasticity, AIDA 2022 |
 | `zone_share_firms` | 0.105 / 0.095 | share of employees in flooded firms, exposed rural / urban |
 | `size_class_shares`, `firm_age_mean_years` | .696/.249/.047/.008; 17.8 | AIDA 2022 size classes; mean firm age |
-| `giveup_base` | 0.18 | calibrated: 3-year exits of hit minus non-hit firms = +7.2 pp (target +7.3 pp, Clò, David & Segoni 2024) |
+| `giveup_base` | 0.18 | 3-year exits of all firms, exposed vs rest area, relative to the no-flood run: +1.16 pp (s.e. 0.08), target +1.06 pp (Clò, David & Segoni 2024). See below |
 | `mig_base_abroad`, `mig_base_in_abroad` | 0.0015, 0.0018 | ISTAT out_foreign 1.48 and in_foreign 3.29 per 1000 per quarter, minus returns |
 | `natural_decrease` | 0.0028 | ISTAT deaths − births, 2.80 per 1000 per quarter |
+
+**Exit target (corrected 2026-12-22).** Clò et al. find that firms in hit municipalities face a 7.3% higher hazard of exit: slightly below 6% per year for the controls and about 40 basis points more for the treated. Over three years this is about +1.06 pp, averaged over flooded and non-flooded firms. Our earlier target (+7.3 pp for flooded firms) was wrong. The model analogue (`did_exit_3y_exposed`) is the exit rate of all exposed-area firms minus the rest, minus the same gap in the no-flood run with the same seed. Single 2023 flood, standard errors in brackets:
+
+| `giveup_base` | Exposed vs rest, 270 seeds, scale 1 | Same, 60 seeds, scale 4 | Flooded firms vs own no-flood run, scale 1 |
+|---|---|---|---|
+| 0 | +0.63 pp (0.06) | +0.63 pp (0.07) | +5.9 pp (0.7) |
+| 0.09 | +0.93 pp (0.08) | | +9.2 pp (0.8) |
+| **0.18** | **+1.16 pp (0.08)** | **+1.20 pp (0.09)** | **+11.6 pp (0.8)** |
+| 0.27 | +1.46 pp (0.09) | +1.48 pp (0.09) | +14.4 pp (0.9) |
+| 0.36 | +1.73 pp (0.10) | | +17.4 pp (1.0) |
+
+- The best fit is about 0.14, and 0.18 is within about 1.5 standard errors, so the value stays and earlier runs remain valid.
+- The effect comes almost entirely from flooded firms. Their neighbours exit no more than without the flood (+0.07 pp, s.e. 0.04), so the model has almost no short-run spillover to non-flooded firms.
+- **Open problem: turnover is too low.** Without a flood, 3 to 4% of model firms exit in three years, against about 17% implied by Clò's hazard. We match the effect in percentage points, which is what determines the firms lost. In relative terms the model's effect is about +35%, not +7.3%. Both can only be matched once baseline turnover is calibrated.
 
 **Priors from the Julia model:**
 - `mig_beta` 4.8
@@ -188,7 +238,7 @@ Damage per hit firm and the migration response are both too strong at the defaul
 
 **Moments for the method of simulated moments.** `model/moments.py` computes the model side; `outputs/default/moments.csv` puts model and data side by side.
 - `did_employment_zone`, `did_employment_region`: AIDA
-- `exit_3y_hit_minus_not_hit`: Clò et al. +7.3 pp (cohort of firms alive in 2023Q1, followed to 2026Q1)
+- `did_exit_3y_exposed`: Clò et al., about +1.06 pp for all firms of the exposed area (cohort alive in 2023Q1, followed to 2026Q1; needs the no-flood runs). `exit_3y_hit_minus_not_hit` is only a diagnostic
 - `did_net_internal_per1000`, `did_net_foreign_per1000`: ISTAT, by area
 - To add: baseline channel rates by region (the ISTAT pre-period means are already in `population_moments.json` → `by_region`), and revenue DiD.
 
@@ -227,7 +277,7 @@ Source: `AndreaVisma/Natural-disasters-migration` (Julia/Agents.jl, Dec 2024–J
 |---|---|---|
 | ISTAT **ASIA – Unità locali** (local units and their employees by municipality and ATECO, annual) | local units and employment per municipality, 2019–2023 and later releases | change in local units and employees, exposed vs rest area: firm-count and employment DiD by region, sector and size class |
 | Unioncamere–InfoCamere **Movimprese** (quarterly registrations, cessations and stock of firms by province and sector) | Ravenna, Forlì-Cesena and Bologna vs the other ER provinces, quarterly from 2019 | exit and entry rates around 2023Q2 and 2024Q3: the entry/exit link of the loop at quarterly frequency |
-| **Published estimates** | Clò, David & Segoni (2024): +7.3 pp 3-year exit for flooded firms, largest in micro/young firms; Gentili (2026): small municipal population effects; Bank of Italy regional economy reports and Emilia-Romagna damage and reconstruction (aid) reports | exit gradient (done), migration response, aid amounts and timing (`aid_share`, `aid_lag`) |
+| **Published estimates** | Clò, David & Segoni (2024): exit hazard 7.3% higher for all firms in hit municipalities (about +1.1 pp over 3 years), largest in micro/young firms; Gentili (2026): small municipal population effects; Bank of Italy regional economy reports and Emilia-Romagna damage and reconstruction (aid) reports | exit gradient (done), migration response, aid amounts and timing (`aid_share`, `aid_lag`) |
 | ISTAT demographic balances (already downloaded) and **residence transfers by origin–destination** | internal vs foreign flows by municipality | migration channel base rates and post-flood responses |
 
 **Next steps**
